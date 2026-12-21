@@ -2,12 +2,12 @@
 class RaceRoom {
  constructor(host,key,name,notify,preferred=0){
   this.host=host
-  this.goal=2;this.distance=3
+  this.bots=0;this.goal=2;this.distance=3
   this.name=name
   this.notify=notify
   this.members=[{name,color:preferred}]
   this.key=host?Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join(''):key
-  const id='pixfrogger11-'+this.key
+  const id='pixfrogger12-'+this.key
   this.peer=new Peer(host?id:undefined,{secure:true,debug:0})
   this.timeout=setTimeout(()=>this.error('Connexion impossible. Vérifie le code ou le réseau.'),20000)
   this.peer.on('error',e=>{
@@ -19,7 +19,7 @@ class RaceRoom {
    const timer=setTimeout(()=>{if(!c.open)c.close()},15000)
    c.on('open',()=>{
     clearTimeout(timer)
-    if(this.running||this.members.length>=6){
+    if(this.running||this.members.length+this.bots>=6){
      c.send({type:'error',message:'Salon complet ou course déjà lancée.'})
      setTimeout(()=>c.close(),500);return
     }
@@ -57,9 +57,13 @@ class RaceRoom {
  }
  lobby(){
   clearTimeout(this.timeout)
-  const names=this.members.map(m=>m.name)
+  const names=this.members.map(m=>m.name),slots=this.members.map(m=>m.color)
+  for(let i=0;i<this.bots;i++){
+   names.push('Ordi '+(i+1))
+   slots.push([0,1,2,3,4,5].find(c=>!slots.includes(c)))
+  }
   this.members.forEach(({c},me)=>{
-   const data={type:'room',names,slots:this.members.map(m=>m.color),me,code:this.key,goal:this.goal,distance:this.distance}
+   const data={type:'room',names,slots,bots:this.bots,me,code:this.key,goal:this.goal,distance:this.distance}
    if(c)c.send(data);else this.notify(data)
   })
  }
@@ -76,6 +80,12 @@ class RaceRoom {
  }
  send(data){
   if(!this.host){if(this.link?.open)this.link.send(data);return}
+  if(data.type==='bots'){
+   if(!this.running&&Number.isInteger(data.n)&&data.n>=0&&data.n<=6-this.members.length){
+    this.bots=data.n;this.lobby()
+   }
+   return
+  }
   if(data.type==='color')return this.color(this.members[0],data.color)
   if(data.type==='rules'){
    if(!this.running&&[data.goal,data.distance].every(n=>Number.isInteger(n)&&n>=2&&n<=10)){
@@ -84,9 +94,9 @@ class RaceRoom {
    return
   }
   if(data.type!=='start')return this.move(this.members[0],data.d)
-  if(this.running||this.members.length<2)return
+  if(this.running||this.members.length+this.bots<2)return
   this.running=true
-  this.wins=this.members.map(()=>0)
+  this.wins=Array(this.members.length+this.bots).fill(0)
   this.played=0
   this.round=0
   this.nextRound(-1)
@@ -98,7 +108,7 @@ class RaceRoom {
   this.previous=previous
   this.start=performance.now()+3000
   this.prev=0
-  this.sim=world(this.members.length)
+  this.sim=world(this.members.length+this.bots)
   this.members.forEach(member=>delete member.d)
  }
  tick(){
@@ -106,6 +116,7 @@ class RaceRoom {
   const dt=Math.max(0,Math.min(.08,t-this.prev))
   this.prev=Math.max(0,t)
   const keys=this.members.map(m=>{const hop=m.d===1;delete m.d;return hop})
+  if(t>=0)botInputs(this.sim,this.members.length,keys)
   const events=t<0?[]:advance(this.sim,dt,keys)
   for(const [type,i] of events){
    if(type==='out'){

@@ -25,7 +25,7 @@
 body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#27563d,#071e1c);color:white;font:bold 16px system-ui;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{width:min(95vw,68dvh,960px);text-align:center}
 header,footer,nav{display:flex;gap:8px;align-items:center;justify-content:space-between}
-header img{width:39%;max-width:230px}
+header .brand{width:39%;max-width:230px}
 button{color:white;background:#2c5746;border:1px solid #ffffff25;border-radius:13px;font:inherit;min-height:44px;padding:8px 13px;cursor:pointer;box-shadow:0 4px #071e1c}
 button:active{transform:translateY(3px)}
 section{position:relative;margin:14px 0;border-radius:16px;overflow:hidden;box-shadow:0 5px #051912}
@@ -39,7 +39,7 @@ footer button{flex:1;min-width:0;height:clamp(54px,9vh,95px);font-size:26px;touc
 footer img{height:32px;vertical-align:middle}
 p{font-size:clamp(13px,2vh,18px);color:#e0f6cd;margin:12px 0}
 #score{font-variant-numeric:tabular-nums;margin-left:auto}
-@media(min-aspect-ratio:6/5){main{width:min(96vw,148dvh);display:grid;grid-template-columns:68% 30%;gap:2%;align-items:center}section{grid-column:1;grid-row:1/4;margin:0}header{flex-wrap:wrap;justify-content:center}header img{width:70%}#score{width:100%}footer{display:grid;grid-template-columns:1fr 1fr}footer button{height:14vh;padding:2px}}
+@media(min-aspect-ratio:6/5){main{width:min(96vw,148dvh);display:grid;grid-template-columns:68% 30%;gap:2%;align-items:center}section{grid-column:1;grid-row:1/4;margin:0}header{flex-wrap:wrap;justify-content:center}header .brand{width:70%}#score{width:100%}footer{display:grid;grid-template-columns:1fr 1fr}footer button{height:14vh;padding:2px}}
 
 header{flex-wrap:wrap}
 #score{font-size:14px}
@@ -52,7 +52,7 @@ dialog h2{margin:0 0 12px}
 table{width:100%;font-size:clamp(12px,3.7vw,16px);font-variant-numeric:tabular-nums;border-collapse:collapse;margin:15px auto}
 th,td{padding:7px 2px;border-bottom:1px solid #ffffff20}
 th,tbody tr:first-child{color:#bcf27c}
-@media(max-width:500px){header img{width:31%}header button{padding:5px;min-width:36px}aside{gap:6px}footer button{padding:2px}}
+@media(max-width:500px){header .brand{width:31%}header button{padding:5px;min-width:36px}aside{gap:6px}footer button{padding:2px}}
 @media(min-aspect-ratio:6/5){#records{margin:0}main{grid-template-rows:auto auto auto auto}section{grid-row:1/5}footer button{min-height:48px}}
 #audioPanel label{display:block;text-align:left;margin:16px 4px}
 #audioPanel output{float:right;color:#bcf27c;font-variant-numeric:tabular-nums}
@@ -83,11 +83,24 @@ select{font:bold 16px system-ui;color:#123629;background:#e8ffca;border-radius:8
 #localColors,#netColors{margin:8px auto}
 #names span{display:inline-block;width:28px}
 footer button{font-size:20px}
+.brand{color:#d2edc9;font-size:13px;font-weight:600;line-height:1.45}
+.brand img{width:100%;display:block}
+#names label{display:flex;align-items:center}
+#names input{min-width:0;flex:1}
+#names select{max-width:31%}
+#final table{margin:6px auto}
+#final h3{margin:4px auto;color:#b4ed64}
+#final:not([hidden])~#board{max-height:30dvh}
+#duplicate{color:#ffbda9}
+#networkKey{display:block}
+#localBotRow{background:#102e24e6;border-radius:10px;padding:5px 10px}
+#localBotRow select{margin-left:6px}
+aside{overflow:auto}
 </style>
-<main><header><img src="assets/2.png" alt="PiX Frogger"><span id=score></span><button id=sound aria-label="Réglages audio" title="Réglages audio">♫ ×</button><button id=hold aria-label="Pause">Ⅱ</button></header>
-<section><canvas width=640 height=600></canvas><aside><h1>Nombre de joueurs</h1><nav></nav><button id=go disabled>Chargement…</button><button id=menu hidden>Menu</button></aside></section>
+<main><header><div class="brand">fork de<img src="assets/2.png" alt="PiX Frogger"></div><span id=score></span><button id=sound aria-label="Réglages audio" title="Réglages audio">♫ ×</button><button id=hold aria-label="Pause">Ⅱ</button></header>
+<section><canvas width=640 height=600></canvas><aside><h1>Joueurs sur cet écran</h1><nav></nav><label id="localBotRow">Adversaires ordinateur <select id="localBots"></select></label><button id=go disabled>Chargement…</button><button id=menu hidden>Menu</button></aside></section>
 <p></p><footer></footer><div id="actions"><button id="records">Top 50</button> <button id="online" disabled>En ligne</button></div></main>
-<dialog aria-labelledby="titre"><h2 id="titre">Top 50 local</h2>
+<dialog aria-labelledby="titre"><div id="final" hidden><h3 id="resultTitle"></h3><table><thead><tr><th>Joueur</th><th id="resultUnit"></th></tr></thead><tbody id="results"></tbody></table></div><h2 id="titre">Top 50 local</h2>
 <button id="solo">Solo</button> <button id="race">Local</button> <button id="netScores">En ligne</button> <button id="oldSolo" hidden>Ancien solo</button> <button id="oldRace" hidden>Anciennes courses</button>
 <select id="formatFilter" aria-label="Format de la partie" hidden></select><div id="board"><table><thead><tr><th>Rang</th><th>Joueur</th><th>Traversées</th><th>Temps</th></tr></thead><tbody></tbody></table></div>
 <p id="info"></p><button id="close" class="chosen">Fermer</button></dialog>
@@ -97,13 +110,13 @@ footer button{font-size:20px}
 <label for="effects">Effets sonores<output for="effects"></output><input type="range" id="effects" min="0" max="100"></label>
 <p id="warning" hidden>Un son n’a pas pu être chargé.</p>
 <button class="chosen" id="done">Terminé</button></dialog>
-<dialog id="profile"><form><h2>Choisis ta grenouille</h2><p>Appuie sur ta touche ou touche une couleur. Utilise-la ensuite pour avancer.</p><div id="localColors"></div><div id="names"></div><button id="back" type="button">Retour</button><button id="ready" class="chosen">Jouer</button></form></dialog>
+<dialog id="profile"><form><h2>Choisis ta grenouille</h2><p id="helpColor">Choisis une couleur.</p><div id="localColors"></div><div id="names"></div><p id="duplicate" hidden>Choisis une touche différente pour chaque joueur.</p><button id="back" type="button">Retour</button><button id="ready" class="chosen">Jouer</button></form></dialog>
 <dialog id="lobby"><h2>Course en ligne</h2><p id="capacity">2 à 6 joueurs</p>
-<div id="entry"><div id="preferred"></div><input id="nickname" aria-label="Nom du joueur" maxlength="16" placeholder="Ton nom"><br>
+<label id="networkKey"></label><div id="entry"><div id="preferred"></div><input id="nickname" aria-label="Nom du joueur" maxlength="16" placeholder="Ton nom"><br>
 <button class="chosen" id="create">Créer un salon</button><hr>
 <input id="key" aria-label="Code du salon" placeholder="Code" maxlength="6" autocomplete="off"><button id="join">Rejoindre</button></div>
 <div id="waiting" hidden><div id="roomCode"></div><button id="copy">Copier le code</button><button id="share">Partager le lien</button>
-<div id="rules"><label>Manches gagnantes<select id="goal"></select></label><label>Traversées par manche<select id="distance"></select></label></div>
-<p>Choisis ta touche et ta couleur</p><div id="netColors"></div><div id="roster"></div><button class="chosen" id="launch">Lancer la course</button></div>
+<div id="rules"><label>Adversaires ordinateur<select id="netBots"></select></label><label>Manches gagnantes<select id="goal"></select></label><label>Traversées par manche<select id="distance"></select></label></div>
+<p>Choisis ta couleur</p><div id="netColors"></div><div id="roster"></div><button class="chosen" id="launch">Lancer la course</button></div>
 <p role="status" id="status"></p><button id="leave">Retour</button></dialog>
 <script src="peerjs.min.js"></script><script src="engine.js"></script><script src="room.js"></script><script src="game.js"></script></html>
