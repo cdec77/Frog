@@ -1,0 +1,79 @@
+// Simulation commune. Les distances sont exprimées en rangées.
+const PATH=12
+function course(){
+ const int=n=>Math.floor(Math.random()*n)
+ const n=3+int(4),split=1+int(n-1),fast=int(n),water=2+int(2)
+ const road=Array.from({length:n},(_,i)=>({
+  kind:i===fast?'bike':'road',v:(int(2)?1:-1)*(i===fast?158+int(16):70+int(60)),seed:int(7),offset:int(900)
+ }))
+ const streams=Array.from({length:water},(_,i)=>({
+  kind:'water',row:i%2?5:6,width:i%2?141:155,v:(i%2?-1:1)*(37+int(22)),offset:int(900)
+ }))
+ if(int(2))streams.reverse()
+ const grass=()=>({kind:'grass'})
+ const gate={kind:'gate',offset:Math.random()*4,side:int(2)}
+ const river=int(2)?[gate,...streams]:[...streams.slice(0,1),gate,...streams.slice(1)]
+ const tiles=[grass(),...road.slice(0,split),grass(),...river,...road.slice(split)]
+ while(tiles.length<PATH)tiles.splice(int(2)?1:tiles.length-split,0,grass())
+ return tiles
+}
+function rod(l,t){
+ const a=(t+l.offset)%4
+ return Math.max(0,Math.min(1,(a-1.6)*3,(4-a)*3))
+}
+function obstacles(l,t,draw){
+ const water=l.kind==='water',gap=water?225:278
+ for(let k=0;k<4;k++){
+  const id=100+(k+l.seed)%7
+  const w=water?l.width:l.kind==='bike'?68:[79,79,85,86,86,130,108][id-100]
+  const x=((l.offset+l.v*t+k*gap)%(gap*4)+gap*4)%(gap*4)-180+w/2
+  draw(x,w,id,k)
+ }
+}
+function world(n,tiles=course()){
+ return {tiles,cam:0,t:0,started:false,frogs:Array.from({length:n},(_,i)=>({
+  pos:0,x:320+(i-(n-1)/2)*Math.min(140,556/n),lives:3,shield:0,jump:0,delay:0,points:0,water:false
+ }))}
+}
+function damage(p,water){
+ if(!p.lives||p.shield>0)return
+ p.lives--;p.water=water;p.shield=2;p.delay=.34;p.jump=0
+}
+function advance(w,dt,keys){
+ const events=[]
+ const speed=w.frogs.length===1?Math.min(1.7,1+.06*w.frogs[0].points):1
+ w.t+=dt*speed
+ if(w.started){
+  const front=Math.max(...w.frogs.map(p=>p.lives?p.pos:0))
+  w.cam+=dt*(.52+Math.min(6,Math.max(0,front-w.cam-5.8)*4))
+ }
+ for(const [i,p] of w.frogs.entries()){
+  p.delay=Math.max(0,p.delay-dt)
+  if(!p.lives)continue
+  p.jump=Math.max(0,p.jump-dt)
+  p.shield=Math.max(0,p.shield-dt)
+  const before=p.lives
+  if(keys[i]&&!p.jump&&!p.delay&&p.pos-w.cam<7.2){
+   const next=w.tiles[(p.pos+1)%PATH]
+   if(next.kind!=='gate'||rod(next,w.t)===1){
+    w.started=true;p.pos++;p.jump=.15
+    events.push(['hop',i])
+    if(!(p.pos%PATH)){p.points++;events.push(['finish',i])}
+   }else events.push(['blocked',i])
+  }
+  const lane=w.tiles[p.pos%PATH]
+  if(w.cam-p.pos>1.45)damage(p,false)
+  if(lane.kind==='water'){
+   let safe=false
+   obstacles(lane,w.t,(x,width)=>{if(Math.abs(x-p.x)<width/2)safe=true})
+   if(safe&&!p.delay)p.x+=lane.v*dt*speed
+   if(!safe||p.x<14||p.x>626)damage(p,true)
+   p.x=Math.min(616,Math.max(24,p.x))
+  }else if(lane.kind==='road'||lane.kind==='bike'){
+   obstacles(lane,w.t,(x,width)=>{if(Math.abs(x-p.x)<width/2+9)damage(p,false)})
+  }
+  if(before!==p.lives)events.push([p.water?'water':'crash',i])
+ }
+ if(w.frogs.every(p=>!p.lives&&!p.delay))events.push(['out',0])
+ return events
+}

@@ -1,0 +1,109 @@
+<!doctype html><html lang="fr"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#102a22"><link rel=manifest href=manifest.webmanifest>
+<meta name="apple-mobile-web-app-title" content="PiX Frogger">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="57x57" type="image/png" href="icons/icon-57.png">
+<link rel="apple-touch-icon" sizes="60x60" type="image/png" href="icons/icon-60.png">
+<link rel="apple-touch-icon" sizes="72x72" type="image/png" href="icons/icon-72.png">
+<link rel="apple-touch-icon" sizes="76x76" type="image/png" href="icons/icon-76.png">
+<link rel="apple-touch-icon" sizes="114x114" type="image/png" href="icons/icon-114.png">
+<link rel="apple-touch-icon" sizes="120x120" type="image/png" href="icons/icon-120.png">
+<link rel="apple-touch-icon" sizes="144x144" type="image/png" href="icons/icon-144.png">
+<link rel="apple-touch-icon" sizes="152x152" type="image/png" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="167x167" type="image/png" href="icons/icon-167.png">
+<link rel="apple-touch-icon" sizes="180x180" type="image/png" href="icons/icon-180.png">
+<link rel="icon" sizes="16x16" type="image/png" href="icons/icon-16.png">
+<link rel="icon" sizes="32x32" type="image/png" href="icons/icon-32.png">
+<link rel="icon" sizes="48x48" type="image/png" href="icons/icon-48.png">
+<link rel="icon" sizes="96x96" type="image/png" href="icons/icon-96.png">
+<link rel="icon" sizes="192x192" type="image/png" href="icons/icon-192.png">
+<title>PiX Frogger</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#27563d,#071e1c);color:white;font:bold 16px system-ui;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{width:min(95vw,68dvh,960px);text-align:center}
+header,footer,nav{display:flex;gap:8px;align-items:center;justify-content:space-between}
+header img{width:39%;max-width:230px}
+button{color:white;background:#2c5746;border:1px solid #ffffff25;border-radius:13px;font:inherit;min-height:44px;padding:8px 13px;cursor:pointer;box-shadow:0 4px #071e1c}
+button:active{transform:translateY(3px)}
+section{position:relative;margin:14px 0;border-radius:16px;overflow:hidden;box-shadow:0 5px #051912}
+canvas{display:block;width:100%;touch-action:none}
+aside{position:absolute;inset:0;background:#061c19aa;display:grid;align-content:center;justify-items:center;gap:12px}
+[hidden]{display:none}
+h1{margin:0;font-size:clamp(20px,4vh,36px);text-shadow:0 3px #102a22}
+#go,.chosen{background:#b4ed64;color:#112d1d}
+#go{min-width:55%;font-size:20px}
+footer button{flex:1;min-width:0;height:clamp(54px,9vh,95px);font-size:26px;touch-action:none;color:#102a22;background:#bcf27c}
+footer img{height:32px;vertical-align:middle}
+p{font-size:clamp(13px,2vh,18px);color:#e0f6cd;margin:12px 0}
+#score{font-variant-numeric:tabular-nums;margin-left:auto}
+@media(min-aspect-ratio:6/5){main{width:min(96vw,148dvh);display:grid;grid-template-columns:68% 30%;gap:2%;align-items:center}section{grid-column:1;grid-row:1/4;margin:0}header{flex-wrap:wrap;justify-content:center}header img{width:70%}#score{width:100%}footer{display:grid;grid-template-columns:1fr 1fr}footer button{height:14vh;padding:2px}}
+
+header{flex-wrap:wrap}
+#score{font-size:14px}
+#records{font-size:15px;margin-top:12px}
+footer small{display:block;font: bold 13px monospace;white-space:nowrap}
+footer img{height:25px}
+dialog{background:#102e24;color:white;border:1px solid #618772;border-radius:20px;width:min(470px,96vw);padding:16px;text-align:center;max-height:92dvh}
+dialog::backdrop{background:#02150fd9}
+dialog h2{margin:0 0 12px}
+table{width:100%;font-size:clamp(12px,3.7vw,16px);font-variant-numeric:tabular-nums;border-collapse:collapse;margin:15px auto}
+th,td{padding:7px 2px;border-bottom:1px solid #ffffff20}
+th,tbody tr:first-child{color:#bcf27c}
+@media(max-width:500px){header img{width:31%}header button{padding:5px;min-width:36px}aside{gap:6px}footer button{padding:2px}}
+@media(min-aspect-ratio:6/5){#records{margin:0}main{grid-template-rows:auto auto auto auto}section{grid-row:1/5}footer button{min-height:48px}}
+#audioPanel label{display:block;text-align:left;margin:16px 4px}
+#audioPanel output{float:right;color:#bcf27c;font-variant-numeric:tabular-nums}
+#audioPanel input{width:100%;height:34px;margin:4px 0;accent-color:#bcf27c;touch-action:none}
+#done{width:100%}
+
+input:not([type=range]){font:16px system-ui;background:#f1ffe9;color:#123629;padding:11px;border:none;border-radius:10px;width:75%;margin:6px;user-select:text;-webkit-user-select:text}
+#names label{display:block}
+#lobby button,#profile button{margin:5px}
+#key,#roomCode{font:bold 24px monospace;letter-spacing:4px;text-transform:uppercase}
+#roomCode,#status{user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+#roomCode{color:#bcf27c}
+button:disabled{opacity:.55}
+#roster{margin:12px auto}
+#board{max-height:49dvh;overflow:auto}
+thead{position:sticky;top:0;background:#102e24}
+td:nth-child(2){overflow-wrap:anywhere;max-width:110px}
+#actions{margin-top:8px}
+#records{margin:0}
+h1{overflow-wrap:anywhere;max-width:95%}
+@media(min-aspect-ratio:6/5){#actions button{font-size:14px;padding:5px}}
+dialog[aria-labelledby="titre"] button{margin:3px;padding:7px}
+select{font:bold 16px system-ui;color:#123629;background:#e8ffca;border-radius:8px;padding:7px;max-width:100%}
+#rules label{display:flex;align-items:center;justify-content:space-between;margin:6px 0}
+#rules select:disabled{opacity:1;color:#123629}
+#rules{background:#193d32;border-radius:12px;padding:5px 14px;margin:6px 0}
+#localColors button,#netColors button,#preferred button{color:#102a22;min-width:43px;padding:5px;margin:3px}
+#localColors,#netColors{margin:8px auto}
+#names span{display:inline-block;width:28px}
+footer button{font-size:20px}
+</style>
+<main><header><img src="assets/2.png" alt="PiX Frogger"><span id=score></span><button id=sound aria-label="Réglages audio" title="Réglages audio">♫ ×</button><button id=hold aria-label="Pause">Ⅱ</button></header>
+<section><canvas width=640 height=600></canvas><aside><h1>Nombre de joueurs</h1><nav></nav><button id=go disabled>Chargement…</button><button id=menu hidden>Menu</button></aside></section>
+<p></p><footer></footer><div id="actions"><button id="records">Top 50</button> <button id="online" disabled>En ligne</button></div></main>
+<dialog aria-labelledby="titre"><h2 id="titre">Top 50 local</h2>
+<button id="solo">Solo</button> <button id="race">Local</button> <button id="netScores">En ligne</button> <button id="oldSolo" hidden>Ancien solo</button> <button id="oldRace" hidden>Anciennes courses</button>
+<select id="formatFilter" aria-label="Format de la partie" hidden></select><div id="board"><table><thead><tr><th>Rang</th><th>Joueur</th><th>Traversées</th><th>Temps</th></tr></thead><tbody></tbody></table></div>
+<p id="info"></p><button id="close" class="chosen">Fermer</button></dialog>
+<dialog id="audioPanel" aria-labelledby="audioTitle">
+<h2 id="audioTitle">Réglages audio</h2>
+<label for="music">Musique<output for="music"></output><input type="range" id="music" min="0" max="100"></label>
+<label for="effects">Effets sonores<output for="effects"></output><input type="range" id="effects" min="0" max="100"></label>
+<p id="warning" hidden>Un son n’a pas pu être chargé.</p>
+<button class="chosen" id="done">Terminé</button></dialog>
+<dialog id="profile"><form><h2>Choisis ta grenouille</h2><p>Appuie sur ta touche ou touche une couleur. Utilise-la ensuite pour avancer.</p><div id="localColors"></div><div id="names"></div><button id="back" type="button">Retour</button><button id="ready" class="chosen">Jouer</button></form></dialog>
+<dialog id="lobby"><h2>Course en ligne</h2><p id="capacity">2 à 6 joueurs</p>
+<div id="entry"><div id="preferred"></div><input id="nickname" aria-label="Nom du joueur" maxlength="16" placeholder="Ton nom"><br>
+<button class="chosen" id="create">Créer un salon</button><hr>
+<input id="key" aria-label="Code du salon" placeholder="Code" maxlength="6" autocomplete="off"><button id="join">Rejoindre</button></div>
+<div id="waiting" hidden><div id="roomCode"></div><button id="copy">Copier le code</button><button id="share">Partager le lien</button>
+<div id="rules"><label>Manches gagnantes<select id="goal"></select></label><label>Traversées par manche<select id="distance"></select></label></div>
+<p>Choisis ta touche et ta couleur</p><div id="netColors"></div><div id="roster"></div><button class="chosen" id="launch">Lancer la course</button></div>
+<p role="status" id="status"></p><button id="leave">Retour</button></dialog>
+<script src="peerjs.min.js"></script><script src="engine.js"></script><script src="room.js"></script><script src="game.js"></script></html>
