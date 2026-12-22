@@ -1,9 +1,9 @@
-# PiX Frogger v15 • GitHub Pages
+# PiX Frogger v16 • GitHub Pages
 
 Jeu statique en HTML, CSS et JavaScript. Aucun serveur de jeu à installer, aucune compilation.
 
 ## Publication
-1. Décompresser le correctif sur la v14 existante en remplaçant les fichiers de même nom. Garder les ressources existantes et index.html à la racine du dépôt.
+1. Décompresser le correctif sur la v15 existante en remplaçant les fichiers de même nom. Garder les ressources existantes et index.html à la racine du dépôt.
 2. Dans Settings → Pages, sélectionner Deploy from a branch, main, puis / (root) et Save.
 3. Ouvrir l’URL HTTPS affichée par GitHub Pages. Conserver la barre oblique finale. Pour une mise à jour, fermer tous les onglets et rouvrir le jeu.
 4. Sur iPad, utiliser Safari → Partager → Sur l’écran d’accueil. Sur Android, utiliser le menu d’installation de Chrome.
@@ -17,7 +17,7 @@ Jeu statique en HTML, CSS et JavaScript. Aucun serveur de jeu à installer, aucu
 ## Course en ligne • 2 à 6 joueurs
 Avant de lancer la partie, l’hôte choisit de 2 à 10 manches gagnantes et de 2 à 10 traversées par manche. Par défaut, il faut gagner 2 manches de 3 traversées. Les invités voient les réglages. Chaque arrivée compte, même après un accident. Le premier à atteindre la distance gagne la manche. Les compteurs de traversées repartent à zéro après chaque manche. Le drapeau indique les manches remportées. Un décompte de trois secondes sépare les manches.
 
-Le Top 50 en ligne distingue les formats. Il affiche les passages complets de toutes les manches, les manches gagnées et le temps de jeu total hors décomptes. Les anciens résultats comptaient seulement les passages des manches gagnées. Tous les participants doivent utiliser la v15.
+Le Top 50 en ligne distingue les formats. Il affiche les passages complets de toutes les manches, les manches gagnées et le temps de jeu total hors décomptes. Les anciens résultats comptaient seulement les passages des manches gagnées. Tous les participants doivent utiliser la v16.
 
 Choisir En ligne, saisir son pseudo et créer un salon. Partager le lien ou le code à six caractères. Les invités ouvrent le même jeu, entrent leur nom et rejoignent le salon. Une fois les joueurs réunis, le créateur lance le départ. Choisir une couleur dans le salon. Une couleur occupée est indisponible. Si la couleur demandée est prise, le jeu attribue la première libre. L’étoile indique sa propre grenouille. La victoire d’un humain est enregistrée dans le Top 50 de chaque appareil.
 
@@ -28,7 +28,16 @@ Le mode en ligne utilise PeerJS 1.5.5 (licence jointe), son service public de si
 ## Commandes
 Sur Android, iPhone et iPad, jouer en solo ou rejoindre un salon en ligne. Une seule personne joue par appareil. Choisir une couleur puis utiliser les trois boutons pour sauter à gauche, en avant ou à droite. En ligne ou avec une seule personne sur l’appareil, toucher le terrain pour avancer ou balayer horizontalement pour se déplacer sur le côté.
 
-Sur ordinateur, choisir une couleur et une touche dans la liste. Chaque joueur sur le même clavier doit avoir une touche distincte. En ligne, la touche est propre à chaque appareil. La touche choisie fait avancer. Les touches gauche et droite sont les flèches en ligne et pour J1, Q et D pour J2, K et M pour J3, V et B pour J4.
+En multijoueur local, les touches sont fixes et dépendent du numéro de joueur, quelle que soit sa couleur.
+
+| Joueur | Avancer | Gauche | Droite |
+| --- | --- | --- | --- |
+| J1 | ↑ | ← | → |
+| J2 | Z | Q | D |
+| J3 | O | K | M |
+| J4 | H | V | N |
+
+En ligne, chaque joueur utilise les flèches ← ↑ → sur son clavier. Sur mobile, les commandes tactiles restent disponibles. En solo sur ordinateur, la touche pour avancer reste personnalisable.
 
 Échap permet de suspendre et reprendre le jeu local. Le menu ♫ règle la musique et les effets séparément. La musique démarre à zéro, les effets à 55 %. Les réglages déjà mémorisés restent prioritaires.
 

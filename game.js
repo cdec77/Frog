@@ -179,11 +179,16 @@ const mobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
  (/Linux arm/i.test(navigator.platform)&&navigator.maxTouchPoints>0)
 const touchOnly=mobileDevice||matchMedia('(pointer:coarse)').matches
 const homeTitle=mobileDevice?'Mode solo':'Joueurs sur cet écran'
-const sides=[['ArrowLeft','ArrowRight'],['q','d'],['k','m'],['v','b']]
-function mapping(i){const [left,right]=sides[i%4];return [left,bindings[i]||keys[i],right]}
+const sides=[['ArrowLeft','ArrowRight'],['q','d'],['k','m'],['v','n']]
+const forward=['ArrowUp','z','o','h']
+function localRace(){return humans+Number($('#localBots').value)>1}
+function mapping(i){
+ const [left,right]=sides[i]
+ return [left,localRace()?forward[i]:bindings[i]||keys[i],right]
+}
 const options=[...keys,'ArrowDown',' ',...'abcdefghijklmnopqrstuvwxyz0123456789'].filter((v,i,a)=>a.indexOf(v)===i)
 const keyText=k=>({ArrowUp:'↑',ArrowLeft:'←',ArrowRight:'→',ArrowDown:'↓',' ':'Espace'})[k]||k.toUpperCase()
-let draft=[],bindings=keys.slice(),netKey='ArrowUp'
+let draft=[],bindings=keys.slice()
 function keySelect(k,changed){
  const sel=document.createElement('select')
  sel.setAttribute('aria-label','Touche pour avancer')
@@ -210,7 +215,7 @@ function buttons(){
  for(const i of list){
   const c=slots[i]??i,group=document.createElement('div')
   group.className='pad'
-  const controls=online?['ArrowLeft',netKey,'ArrowRight']:mapping(i)
+  const controls=online?['ArrowLeft','ArrowUp','ArrowRight']:mapping(i)
   for(const [j,d] of [2,1,3].entries()){
    const el=document.createElement('button')
    el.style.backgroundColor=colors[c]
@@ -414,7 +419,7 @@ function pick(j){
   colorButtons('#localColors',draft,[])
   document.querySelectorAll('#names label').forEach((el,i)=>{
    const c=draft[i]
-   el.querySelector('span').textContent=c===undefined?'J'+(i+1):'●'
+   el.querySelector('span').textContent='J'+(i+1)
    el.style.color=colors[c]||'white'
    const sel=el.querySelector('select')
    if(sel&&!sel.dataset.edited)sel.value=keys[c??i]
@@ -436,7 +441,7 @@ onkeydown=e=>{
  if(mode!=='play')return
  const pressed=e.key.length===1?e.key.toLowerCase():e.key
  for(const i of online?[me]:Array.from({length:humans},(_,j)=>j)){
-  const dir=(online?['ArrowLeft',netKey,'ArrowRight']:mapping(i)).indexOf(pressed)
+  const dir=(online?['ArrowLeft','ArrowUp','ArrowRight']:mapping(i)).indexOf(pressed)
   if(dir<0)continue
   e.preventDefault()
   if(!e.repeat)control(i,[2,1,3][dir])
@@ -852,7 +857,7 @@ function hearts(){
  box(634-112*cols,5,112*cols,rows*27+6,10,'#09221fdf')
  players.forEach((p,i)=>{
   const x=640-112*cols+112*Math.floor(i/3),y=29+i%3*27
-  ctx.fillStyle=tint(i);ctx.fillText(touchOnly||online||i>=humans?'●':keyText(bindings[i]||'↑'),x,y,24)
+  ctx.fillStyle=tint(i);ctx.fillText(touchOnly||online||i>=humans?'●':keyText(mapping(i)[1]),x,y,24)
   ctx.fillStyle=p.delay>0?'#fff':'#ff686e'
   ctx.fillText(p.lives>3?'♥ × '+p.lives:'♥'.repeat(p.lives)+'♡'.repeat(3-p.lives),x+27,y,78)
  })
@@ -906,6 +911,7 @@ function frame(now){
 let netHumans=0,preference=0,roomSlots=[],session=null,online=false,me=0,netTime=0,remoteNames=[],code=''
 const lobby=$('#lobby'),profile=$('#profile')
 function profiles(){
+ $('#helpColor').textContent=localRace()?'Choisis les couleurs dans l’ordre des joueurs. Les touches sont fixes.':touchOnly?'Choisis ta couleur.':'Choisis ta couleur et ta touche pour avancer.'
  draft=[];$('#duplicate').hidden=true;$('#ready').disabled=true;colorButtons('#localColors',[],[])
  const list=$('#names');list.replaceChildren()
  for(let i=0;i<humans;i++){
@@ -913,7 +919,12 @@ function profiles(){
   input.maxLength=16;input.placeholder='Joueur '+(i+1);input.value=names[i]||''
   const label=document.createElement('label')
   const span=document.createElement('span');span.textContent='J'+(i+1);label.append(span,input)
-  if(!touchOnly){
+  if(localRace()){
+   const hint=document.createElement('kbd')
+   hint.textContent=mapping(i).map(keyText).join('  ')
+   hint.title='Gauche · Avancer · Droite'
+   label.append(hint)
+  }else if(!touchOnly){
    const select=keySelect(keys[i],()=>{select.dataset.edited='1';validate()})
    for(const opt of Array.from(select.options))if(sides.slice(0,humans).flat().includes(opt.value))opt.remove()
    label.append(sides[i][0]==='ArrowLeft'?'←':sides[i][0].toUpperCase(),select,sides[i][1]==='ArrowRight'?'→':sides[i][1].toUpperCase())
@@ -928,7 +939,7 @@ function saveNames(){
 $('#profile').onsubmit=e=>{
  e.preventDefault()
  if(draft.length!==humans||$('#ready').disabled)return
- bindings=touchOnly?draft.map(c=>keys[c]):Array.from(document.querySelectorAll('#names select'),s=>s.value)
+ bindings=localRace()?forward.slice(0,humans):touchOnly?draft.map(c=>keys[c]):Array.from(document.querySelectorAll('#names select'),s=>s.value)
  document.querySelectorAll('#names input').forEach((el,i)=>names[i]=el.value.trim())
  saveNames();profile.close();begin()
 }
@@ -944,7 +955,7 @@ function exitNet(){
  choose(1);screen('menu',homeTitle)
 }
 $('#helpColor').textContent=touchOnly?'Choisis une couleur par joueur.':'Choisis une couleur et une touche par joueur.'
-if(!touchOnly)$('#networkKey').append('Ma touche ',keySelect(netKey,v=>netKey=v))
+$('#networkKey').textContent=touchOnly?'':'Commandes · ← ↑ →'
 function openLobby(){
  if(mode==='play'||online)return
  $('#nickname').value=names[0]||''
