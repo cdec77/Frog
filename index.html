@@ -151,8 +151,13 @@ dialog[aria-labelledby=titre]{width:min(650px,97vw);padding:12px}
  #board td:nth-child(2){max-width:17vw}
  #board table{font-size:clamp(10px,3vw,13px)}
 }
+#victory{padding:1dvh 3vw;gap:1dvh}
+#dab{position:static;width:min(93vw,72dvh);height:auto;max-height:55dvh}
+#victory strong{font-size:clamp(23px,min(9vw,10dvh),110px);line-height:1;max-width:92vw}
+#victory span{font-size:clamp(15px,min(6vw,5dvh),46px)}
+#victory small{font-size:clamp(12px,min(4vw,4dvh),25px)}
 </style>
-<div id="victory" hidden role="status"><span></span><strong></strong><small></small></div><main><header><div class="brand">fork de<img src="assets/2.png" alt="PiX Frogger"></div><span id=score></span><button id=sound aria-label="Réglages audio" title="Réglages audio">♫ ×</button><button id=hold aria-label="Pause">Ⅱ</button></header>
+<div id="victory" hidden role="status"><span></span><canvas id="dab" width="920" height="700" aria-label="La grenouille fait un dab"></canvas><strong></strong><small></small></div><main><header><div class="brand">fork de<img src="assets/2.png" alt="PiX Frogger"></div><span id=score></span><button id=sound aria-label="Réglages audio" title="Réglages audio">♫ ×</button><button id=hold aria-label="Pause">Ⅱ</button></header>
 <section><canvas width=640 height=600></canvas><aside><h1>Joueurs sur cet écran</h1><nav></nav><label id="localBotRow">Adversaires ordinateur <select id="localBots"></select></label><button id=go disabled>Chargement…</button><button id=menu hidden>Menu</button></aside></section>
 <p></p><footer></footer><div id="actions"><button id="records">Top 50</button> <button id="online" disabled>En ligne</button></div></main>
 <dialog aria-labelledby="titre"><div id="final" hidden><h3 id="resultTitle"></h3><table><thead><tr><th>Joueur</th><th id="resultUnit"></th></tr></thead><tbody id="results"></tbody></table></div><h2 id="titre">Top 50 local</h2>

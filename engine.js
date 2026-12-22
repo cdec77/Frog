@@ -1,8 +1,12 @@
 // Simulation commune. Les distances sont exprimées en rangées.
 const PATH=12
-function course(){
+const PAD_SECONDS=3,TRUCK_LENGTH=198
+function laneOrder(tiles){
+ return tiles.map(l=>l.kind==='water'?l.row:l.kind).join(',')
+}
+function course(previous=[]){
  const int=n=>Math.floor(Math.random()*n)
- const n=3+int(4),split=1+int(n-1),fast=int(n),water=2
+ const n=3+int(4),fast=int(n),water=2
  const road=Array.from({length:n},(_,i)=>({
   kind:i===fast?'bike':'road',v:(int(2)?1:-1)*(i===fast?158+int(16):70+int(60)),seed:int(7),offset:int(900)
  }))
@@ -10,13 +14,27 @@ function course(){
   kind:'water',row:i%2?5:6,widths:[110+int(18),138+int(16),166+int(20),124+int(36)],variant:int(4),v:(i%2?-1:1)*(37+int(22)),offset:int(900)
  }))
  streams.splice(int(3),0,{kind:'water',now:0,row:7,v:(int(2)?1:-1)*(32+int(24)),offset:int(850),
-  pads:Array.from({length:8},()=>({start:Math.random()*2.5-1.6}))})
+  pads:Array.from({length:8},()=>({start:Math.random()*(PAD_SECONDS+1)-PAD_SECONDS}))})
  if(int(2))streams.reverse()
  const grass=()=>({kind:'grass'})
  const gate={kind:'gate',down:1+Math.random()*1.8,up:1.2+Math.random()*2,epoch:0,side:int(2)}
- const river=int(2)?[gate,...streams]:[...streams.slice(0,1),gate,...streams.slice(1)]
- const tiles=[grass(),...road.slice(0,split),grass(),...river,...road.slice(split)]
- while(tiles.length<PATH)tiles.splice(int(2)?1:tiles.length-split,0,grass())
+ // Un espace sûr précède la canne. Le départ sert de berge si nécessaire.
+ const roads=road.filter(l=>l.kind==='road')
+ roads[int(roads.length)].trailer=int(4)
+ const pool=[...road,...streams]
+ while(pool.length<PATH-3)pool.push(grass())
+ for(let i=pool.length-1;i>0;i--){
+  const j=int(i+1)
+  ;[pool[i],pool[j]]=[pool[j],pool[i]]
+ }
+ const gateIndex=int(pool.length+1)
+ const tiles=[grass(),...pool]
+ if(gateIndex===0){tiles.splice(1,0,gate);tiles.push(grass())}
+ else tiles.splice(gateIndex+1,0,grass(),gate)
+ if(laneOrder(tiles)===laneOrder(previous)){
+  const a=tiles.indexOf(streams[0]),b=tiles.indexOf(road[0])
+  ;[tiles[a],tiles[b]]=[tiles[b],tiles[a]]
+ }
  const available=tiles.filter(l=>['road','bike','water'].includes(l.kind))
  for(const l of available)l.paint=int(9)
  for(const type of ['fly','heart']){
@@ -38,17 +56,17 @@ function updateRod(l,t){
 }
 function padState(l,k){
  const age=l.now-l.pads[k].start
- const solid=age>=0&&age<1.5
- return {solid,remaining:Math.max(0,1.5-age),alpha:Math.max(0,Math.min(1,1+age/.38,(1.88-age)/.38))}
+ const solid=age>=0&&age<PAD_SECONDS
+ return {solid,remaining:Math.max(0,PAD_SECONDS-age),alpha:Math.max(0,Math.min(1,1+age/.38,(PAD_SECONDS+.38-age)/.38))}
 }
 function obstacles(l,t,draw,preview=false){
  const water=l.kind==='water',gap=l.pads?108:water?225:278
  for(let k=0;k<(l.pads?8:4);k++){
   if(l.pads&&!preview&&!padState(l,k).solid)continue
   const id=100+(k+l.seed)%7
-  const w=l.pads?74:water?l.widths[k]:l.kind==='bike'?68:[79,79,85,86,86,130,108][id-100]
+  const w=l.trailer===k?TRUCK_LENGTH:l.pads?74:water?l.widths[k]:l.kind==='bike'?68:[79,79,85,86,86,130,108][id-100]
   const cycle=gap*(l.pads?8:4)
-  const x=((l.offset+l.v*t+k*gap)%cycle+cycle)%cycle-(l.pads?100:180)+w/2
+  const x=((l.offset+l.v*t+k*gap)%cycle+cycle)%cycle-(l.pads?100:water?180:218)+w/2
   draw(x,w,id,k)
  }
 }
@@ -63,7 +81,7 @@ function rewardX(l,t,pos){
 function timers(l,dt,lap){
  if(l.pads){
   l.now+=dt
-  for(const pad of l.pads)if(l.now>=pad.start+1.88)pad.start+=2.26+Math.random()*1.05
+  for(const pad of l.pads)if(l.now>=pad.start+PAD_SECONDS+.38)pad.start+=PAD_SECONDS+.76+Math.random()*1.05
  }
  if(l.reward&&l.reward.lap<lap){
   l.reward={type:l.reward.type,slot:Math.floor(Math.random()*(l.pads?8:4)),x:46+Math.random()*548,lap}
@@ -93,7 +111,7 @@ function advance(w,dt,keys,humanCount=w.frogs.length){
   if(!p.lives)continue
   p.jump=Math.max(0,p.jump-dt)
   p.shield=Math.max(0,p.shield-dt)
-  const before=p.lives
+  const before=p.lives,originX=p.x,originPos=p.pos
   if(dropped[p.pos%PATH])damage(p,false)
   if(keys[i]&&!p.jump&&!p.delay&&keys[i]!==1&&keys[i]!==true){
    p.x+=keys[i]===2?-42:42;p.jump=.14;w.started=true;events.push(['hop',i])
@@ -112,6 +130,9 @@ function advance(w,dt,keys,humanCount=w.frogs.length){
    if(r.type==='heart')p.lives++
    else {p.shield=2;p.golden=true}
    p.bonus=r.type;p.pop=.7
+   p.catchX=prize-p.x
+   p.catchSide=Math.sign(prize-originX)||1
+   p.catchForward=p.pos!==originPos
    events.push([r.type,i])
    r.lap=Math.floor(p.pos/PATH)+1
    r.slot=Math.floor(Math.random()*(lane.pads?8:4));r.x=40+Math.random()*560
