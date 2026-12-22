@@ -723,8 +723,9 @@ function angler(angle){
  trace('M28 -34 Q33 -38 40 -35',null,ink,2.6)
  oval(43,-21,6,4,'#ffae79');oval(24,-22,5,3,'#ed865e')
  // Casquette d’officier, écusson brodé et visière vernie.
- trace('M7 -42 Q-4 -46 0 -54 Q9 -64 35 -63 Q54 -62 49 -52 L42 -43Z','#fffef2',ink,2)
- trace('M4 -49 Q19 -44 45 -53 L44 -42 L7 -37Z','#b2c7dc')
+ trace('M7 -42 Q-4 -46 0 -54 Q9 -64 35 -63 Q54 -62 49 -52 L42 -43Z','#132e59','#07162e',2)
+ trace('M4 -49 Q19 -44 45 -53 L44 -42 L7 -37Z','#0a1e42')
+ trace('M4 -53 Q16 -61 37 -60',null,'#365788',1.8)
  trace('M6 -44 Q22 -43 43 -49 L44 -38 L8 -34Z','#102543',ink,1.6)
  trace('M12 -38 Q29 -38 43 -44',null,'#f9c44c',2)
  trace('M21 -36 L43 -40 Q64 -35 51 -32 L36 -32Z','#121f34',ink,1.5)
@@ -813,7 +814,7 @@ function vehicle(x,y,w,id,k,l){
 function fisher(l,y){
  const angle=rod(l,sim.t),open=angle===1
  ctx.save();ctx.translate(l.side?640:0,y);ctx.scale(l.side?-1:1,1)
- for(let x=0;x<640;x+=32)box(x,-18,30,36,4,'#b5844a')
+ for(let x=0;x<64;x+=32)box(x,-18,30,36,4,'#b5844a')
  ctx.strokeStyle=open?'#92ff7a':'#ff7162';ctx.lineWidth=4
  ctx.setLineDash([12,7]);ctx.beginPath();ctx.moveTo(55,0);ctx.lineTo(640,0);ctx.stroke();ctx.setLineDash([])
  angler(angle)
@@ -823,31 +824,31 @@ function fisher(l,y){
  if(angle<1){ctx.strokeStyle='#fff4cd';ctx.beginPath();ctx.moveTo(end,tip);ctx.lineTo(640,tip);ctx.stroke()}
  oval(end+14,tip+12,5,5,'#ff4426')
  ctx.restore()
- box(258,y-14,124,28,8,open?'#105332':'#712e23')
+ box(258,y+13,124,23,8,open?'#105332':'#712e23')
  ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 16px system-ui'
- ctx.fillText(open?'↑ PASSE':'× ATTENDS',320,y+6)
+ ctx.fillText(open?'↑ PASSE':'× ATTENDS',320,y+30)
 }
 function terrain(){
  const gates=[]
  for(let a=Math.floor(sim.cam)-3;a<=Math.ceil(sim.cam)+11+Math.ceil(extra/50);a++){
-  const y=Math.round(501+(sim.cam-a)*50),l=a<0?{kind:'grass'}:sim.tiles[a%PATH]
+  const y=Math.round(501+(sim.cam-a)*50),l=a<0?{kind:'grass'}:sim.tiles[a%sim.tiles.length]
   if(l.kind==='grass'){
    ctx.drawImage(sprites[200],0,y-25)
-   if(a>0&&a%PATH===0){
+   if(a>0&&a%sim.tiles.length===0){
     for(let n=0;n<64;n++)box(n*10,y-23,10,7,0,n%2?'#203425':'#f9ffe4')
     box(234,y-16,172,34,14,'#10372b');ctx.textAlign='center';ctx.font='bold 20px system-ui';ctx.fillStyle='#edffb1'
-    ctx.fillText('Passage '+(a/PATH),320,y+8)
+    ctx.fillText('Passage '+(a/sim.tiles.length),320,y+8)
    }
-  }else if(l.kind==='gate'||l.kind==='water'){
-   ctx.fillStyle='#088da6';ctx.fillRect(0,y-25,640,50)
+  }else if(l.kind==='water'){
+   ctx.fillStyle=l.pads?'#137c75':'#088da6';ctx.fillRect(0,y-25,640,50)
    for(let j=0;j<39;j++)box((j*79+sim.t*25)%665-20,y-24+j*17%46,7+j%15,2,1,'#99f4ff99')
-   if(l.kind==='gate')gates.push([l,y])
-   else obstacles(l,sim.t,(x,w,id,k)=>l.pads?lily(l,x,y,k):platform(l,x,y,w,k),true)
+   if(l.fishing)gates.push([l,y])
+   obstacles(l,sim.t,(x,w,id,k)=>l.pads?lily(l,x,y,k):platform(l,x,y,w,k),true)
   }else{
    ctx.drawImage(sprites[a%2?201:203],0,y-25)
    obstacles(l,sim.t,(x,w,id,k)=>vehicle(x,y,w,id,k,l))
   }
-  if(l.reward)prize(rewardX(l,sim.t,a),y,l.reward.type)
+  if(l.reward)prize(rewardX(l,sim.t,a,sim.tiles.length),y,l.reward.type)
  }
  for(const pair of gates)fisher(...pair)
 }

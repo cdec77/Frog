@@ -7,7 +7,7 @@ class RaceRoom {
   this.notify=notify
   this.members=[{name,color:preferred}]
   this.key=host?Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join(''):key
-  const id='pixfrogger15-'+this.key
+  const id='pixfrogger17-'+this.key
   this.peer=new Peer(host?id:undefined,{secure:true,debug:0})
   this.timeout=setTimeout(()=>this.error('Connexion impossible. Vérifie le code ou le réseau.'),20000)
   this.peer.on('error',e=>{

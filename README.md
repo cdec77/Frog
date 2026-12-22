@@ -1,9 +1,9 @@
-# PiX Frogger v16 • GitHub Pages
+# PiX Frogger v17 • GitHub Pages
 
 Jeu statique en HTML, CSS et JavaScript. Aucun serveur de jeu à installer, aucune compilation.
 
 ## Publication
-1. Décompresser le correctif sur la v15 existante en remplaçant les fichiers de même nom. Garder les ressources existantes et index.html à la racine du dépôt.
+1. Décompresser le correctif sur la v16 existante en remplaçant les fichiers de même nom. Garder les ressources existantes et index.html à la racine du dépôt.
 2. Dans Settings → Pages, sélectionner Deploy from a branch, main, puis / (root) et Save.
 3. Ouvrir l’URL HTTPS affichée par GitHub Pages. Conserver la barre oblique finale. Pour une mise à jour, fermer tous les onglets et rouvrir le jeu.
 4. Sur iPad, utiliser Safari → Partager → Sur l’écran d’accueil. Sur Android, utiliser le menu d’installation de Chrome.
@@ -17,7 +17,7 @@ Jeu statique en HTML, CSS et JavaScript. Aucun serveur de jeu à installer, aucu
 ## Course en ligne • 2 à 6 joueurs
 Avant de lancer la partie, l’hôte choisit de 2 à 10 manches gagnantes et de 2 à 10 traversées par manche. Par défaut, il faut gagner 2 manches de 3 traversées. Les invités voient les réglages. Chaque arrivée compte, même après un accident. Le premier à atteindre la distance gagne la manche. Les compteurs de traversées repartent à zéro après chaque manche. Le drapeau indique les manches remportées. Un décompte de trois secondes sépare les manches.
 
-Le Top 50 en ligne distingue les formats. Il affiche les passages complets de toutes les manches, les manches gagnées et le temps de jeu total hors décomptes. Les anciens résultats comptaient seulement les passages des manches gagnées. Tous les participants doivent utiliser la v16.
+Le Top 50 en ligne distingue les formats. Il affiche les passages complets de toutes les manches, les manches gagnées et le temps de jeu total hors décomptes. Les anciens résultats comptaient seulement les passages des manches gagnées. Tous les participants doivent utiliser la v17.
 
 Choisir En ligne, saisir son pseudo et créer un salon. Partager le lien ou le code à six caractères. Les invités ouvrent le même jeu, entrent leur nom et rejoignent le salon. Une fois les joueurs réunis, le créateur lance le départ. Choisir une couleur dans le salon. Une couleur occupée est indisponible. Si la couleur demandée est prise, le jeu attribue la première libre. L’étoile indique sa propre grenouille. La victoire d’un humain est enregistrée dans le Top 50 de chaque appareil.
 
@@ -44,7 +44,9 @@ En ligne, chaque joueur utilise les flèches ← ↑ → sur son clavier. Sur mo
 ## Défilement et vies
 Dès le premier saut, le terrain défile et suit le joueur de tête. Sortir par le bas, la gauche ou la droite, heurter un véhicule ou tomber à l’eau coûte une des trois vies. Après un choc, la grenouille reste à sa position, clignote et bénéficie de une seconde de protection à compter de l’impact. Profiter de ce délai pour avancer. Les cœurs en haut à droite sont regroupés par touche. Sans cœur, le joueur est éliminé.
 
-L’ordre des voies change à chaque manche. Une berge permet de patienter avant le pêcheur en marinière et casquette de capitaine. Les semi-remorques occupent toute la longueur du véhicule, remorque comprise. Sur les 3 à 6 voies, une est réservée aux motos et aux side-cars rapides. Les troncs et les bateaux portent la grenouille. Sur le ponton, le passage est possible seulement quand le pêcheur lève sa canne et que le signal vert PASSE apparaît. La durée de chaque phase varie au hasard. Si la ligne retombe sur une grenouille, elle perd une vie, sauf si elle est protégée. Les formes et les dimensions des bateaux et rondins changent également.
+Chaque passage comprend trois zones continues séparées par une bande de gazon. La route compte 3 à 6 voies, dont une pour les motos et les side-cars. La zone d’eau compte 2 à 4 voies de bateaux et de rondins. Les nénuphars occupent 1 ou 2 voies. Le jeu tire un nouvel ordre des trois zones à chaque manche, différent du précédent.
+
+Le pêcheur en marinière et casquette bleu marine surveille la première voie de bateaux ou de rondins. Attendre sur le gazon que la canne se lève et que le signal PASSE apparaisse, puis viser une plateforme. La durée de chaque phase varie au hasard. Si la ligne retombe sur une grenouille, elle perd une vie, sauf si elle est protégée. Les formes et les dimensions des bateaux et rondins changent également.
 
 Les bateaux et les rondins vont en sens opposés. Les nénuphars grandissent, portent la grenouille pendant 3 secondes puis se rétractent. Attendre l’anneau lumineux avant de sauter et repartir avant sa disparition. Les phases de transition ne portent pas la grenouille.
 
