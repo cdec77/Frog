@@ -135,8 +135,24 @@ footer .pad button:nth-child(2){flex:1.2}
  footer{gap:6px}
  footer .pad button{height:clamp(30px,10dvh,48px);min-height:30px}
 }
+#victory{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:5vw;background:radial-gradient(ellipse,#0c493bed,#041e1bef);z-index:20;text-align:center}
+#victory[hidden]{display:none}
+#victory strong{color:#d5ff78;text-shadow:0 5px #164c33;font-size:clamp(34px,min(10vw,16vh),132px);line-height:1.1;overflow-wrap:anywhere;max-width:89vw}
+#victory span{font-size:clamp(19px,4vw,48px);color:#fff3be}
+#victory small{font-size:clamp(14px,2.4vw,28px)}
+dialog[aria-labelledby=titre]{width:min(650px,97vw);padding:12px}
+#board table,#final table{font-size:clamp(11px,2.8vw,15px)}
+#board th,#final th{white-space:normal;line-height:1.15}
+#board td:last-child{white-space:nowrap}
+#board td:nth-child(2){max-width:20vw}
+@media(max-width:480px){
+ dialog[aria-labelledby=titre]{margin:auto;padding:9px;width:98vw;max-width:98vw}
+ #board th,#board td{padding:7px 1px}
+ #board td:nth-child(2){max-width:17vw}
+ #board table{font-size:clamp(10px,3vw,13px)}
+}
 </style>
-<main><header><div class="brand">fork de<img src="assets/2.png" alt="PiX Frogger"></div><span id=score></span><button id=sound aria-label="Réglages audio" title="Réglages audio">♫ ×</button><button id=hold aria-label="Pause">Ⅱ</button></header>
+<div id="victory" hidden role="status"><span></span><strong></strong><small></small></div><main><header><div class="brand">fork de<img src="assets/2.png" alt="PiX Frogger"></div><span id=score></span><button id=sound aria-label="Réglages audio" title="Réglages audio">♫ ×</button><button id=hold aria-label="Pause">Ⅱ</button></header>
 <section><canvas width=640 height=600></canvas><aside><h1>Joueurs sur cet écran</h1><nav></nav><label id="localBotRow">Adversaires ordinateur <select id="localBots"></select></label><button id=go disabled>Chargement…</button><button id=menu hidden>Menu</button></aside></section>
 <p></p><footer></footer><div id="actions"><button id="records">Top 50</button> <button id="online" disabled>En ligne</button></div></main>
 <dialog aria-labelledby="titre"><div id="final" hidden><h3 id="resultTitle"></h3><table><thead><tr><th>Joueur</th><th id="resultUnit"></th></tr></thead><tbody id="results"></tbody></table></div><h2 id="titre">Top 50 local</h2>

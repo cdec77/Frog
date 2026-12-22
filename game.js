@@ -34,11 +34,15 @@ function format(ms){
  const cs=Math.floor(ms/10)
  return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+','+String(cs%100).padStart(2,'0')
 }
-function record(player,total,stamp,name){
+function record(player,total,stamp,name,rounds=1){
  const index=online?2:Number(count>1),ms=stamp??Math.floor(clock()/10)*10
  lastBoard=index
  if(player>=(online?netHumans:humans))return format(ms)
  const entry={human:true,id:runId,name:name||names[player],player:player+1,total,ms}
+ if(index===0){
+  entry.crossings=players[0].points
+  entry.clean=players[0].clean
+ }else entry.rounds=rounds
  if(online){
   entry.rules=selectedFormat=goal+' × '+distance
   const others=boards[2].filter(e=>e.rules!==entry.rules)
@@ -49,9 +53,17 @@ function record(player,total,stamp,name){
  try{localStorage.pixScores9=JSON.stringify(boards)}catch{}
  return format(ms)
 }
+function headings(selector,columns){
+ const row=$(selector);row.replaceChildren()
+ for(const text of columns){const cell=document.createElement('th');cell.textContent=text;row.append(cell)}
+}
+function values(row,items){
+ for(const item of items)row.insertCell().textContent=item??'—'
+}
 function showScores(index){
  ;['solo','race','netScores','oldSolo','oldRace'].forEach((id,i)=>$('#'+id).classList.toggle('chosen',index===i))
- $('#board thead th:nth-child(3)').textContent=index===0?'Série':'Traversées'
+ const metrics=index===0?['Total','Sans accident','Avec accident','Série']:index<=2?['Passages','Manches gagnées']:['Passages']
+ headings('#board thead tr',['#','Joueur',...metrics,'Temps'])
  const filter=$('#formatFilter')
  filter.hidden=index!==2
  let scores=boards[index]
@@ -67,9 +79,11 @@ function showScores(index){
  $('#board').scrollTop=0
  for(let i=0;i<50;i++){
   const e=scores[i],row=body.insertRow()
-  for(const v of [i+1,e?e.name||'J'+e.player:'—',e?.total??'—',e?format(e.ms):'—'])row.insertCell().textContent=v
+  const data=index===0?[e?.crossings,e?.clean,e?.crossings==null?null:e.crossings-e.clean,e?.total]:
+   index<=2?[e?.total,e?.rounds??(e&&index===1?1:null)]:[e?.total]
+  values(row,[i+1,e?e.name||'J'+e.player:null,...data,e?format(e.ms):null])
  }
- $('#info').textContent=['Meilleure série sans accident par partie. À égalité, la série la plus rapide gagne.','Course locale · Temps du vainqueur pour 10 traversées.','Temps total hors décomptes. Traversées des manches gagnées uniquement.','Archives · Ancien cumul solo sur trois vies.','Archives · Anciennes courses en une traversée.'][index]
+ $('#info').textContent=['Le total inclut les passages avec et sans accident. Classement par meilleure série sans accident, puis par temps de cette série.','Course locale · Temps du vainqueur pour 10 traversées.','Passages de toutes les manches, même perdues. Temps total hors décomptes. Les anciens scores ne comptaient que les manches gagnées.','Archives · Ancien cumul solo sur trois vies.','Archives · Anciennes courses en une traversée.'][index]
 }
 $('#records').onclick=()=>{
  if(mode==='play')$('#hold').click()
@@ -230,25 +244,41 @@ function choose(n){
 for(let n=1;n<=4;n++){
  const el=document.createElement('button');el.textContent=n;el.onclick=()=>choose(n);$('nav').append(el)
 }
+let celebrationTimer,postMatch=false
+function celebrate(name,caption,detail=''){
+ $('#victory span').textContent=caption
+ $('#victory strong').textContent=name
+ $('#victory small').textContent=detail
+ $('#victory').hidden=false
+}
 function finalScores(title){
- const results=online||lastBoard===2?mResults:players.slice(0,humans).map((p,i)=>({name:localName(i),score:count===1?peak:totals[i]}))
+ const network=lastBoard===2,solo=lastBoard===0
+ const results=network?mResults:players.slice(0,humans).map((p,i)=>({
+  name:localName(i),passages:p.points,rounds:Number(p.points>=target),clean:p.clean
+ }))
  $('#resultTitle').textContent=title
  const body=$('#results');body.replaceChildren()
- for(const {name,score} of results.slice().sort((a,b)=>b.score-a.score)){
-  const row=body.insertRow()
-  row.insertCell().textContent=name
-  row.insertCell().textContent=score
+ headings('#final thead tr',solo?['Joueur','Passages','Sans accident','Avec accident','Série']:['Joueur','Passages','Manches gagnées'])
+ for(const r of results.slice().sort((a,b)=>b.rounds-a.rounds||b.passages-a.passages)){
+  values(body.insertRow(),solo?[r.name,r.passages,r.clean,r.passages-r.clean,peak]:[r.name,r.passages,r.rounds])
  }
- $('#resultUnit').textContent=lastBoard===2?'Manches gagnées':count===1?'Meilleure série':'Traversées'
+ $('#close').textContent=postMatch?'Retour au salon':'Fermer'
+ if(postMatch&&session&&!lobby.open)lobby.showModal()
  $('#final').hidden=false
  showScores(lastBoard);$('dialog').showModal()
  pending=[];flashUntil=0
  if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.active?.postMessage('round-finished')).catch(()=>{})
 }
 let mResults=[]
-function screen(s,title=''){
- if(s==='end')queueMicrotask(()=>finalScores(title))
- else $('#final').hidden=true
+function screen(s,title='',champion=''){
+ clearTimeout(celebrationTimer)
+ $('#victory').hidden=true
+ if(s==='end'){
+  if(champion){
+   celebrate(champion,'Victoire de la partie',lastBoard===2?'Dernière manche remportée · '+goal+' manches gagnées':target+' passages')
+   celebrationTimer=setTimeout(()=>{$('#victory').hidden=true;finalScores(title)},2900)
+  }else queueMicrotask(()=>{if(mode==='end')finalScores(title)})
+ }else $('#final').hidden=true
  if(mode==='play')elapsed=clock()
  if(s==='play')started=performance.now()
  if(s==='menu')elapsed=0
@@ -357,7 +387,7 @@ function localStep(dt){
  botInputs(sim,humans,pending)
  const events=advance(sim,dt,pending,humans);pending=[]
  feedback(events)
- for(const [type,i] of events){
+ for(const [type,i,dirty] of events){
   if(type==='out'){
    screen('end',count===1?'Meilleure série · '+peak:'Plus de vies · Fin de la course')
    if(count>1)$('p').textContent=summary()
@@ -367,14 +397,14 @@ function localStep(dt){
   if(type!=='finish')continue
   totals[i]++
   if(count===1){
-   streak++
+   streak=dirty?0:streak+1
    const ms=Math.floor((clock()-seriesStart)/10)*10
-   if(streak>peak||(streak===peak&&ms<peakMs)){
-    peak=streak;peakMs=ms;best=Math.max(best,peak);record(0,peak,ms)
-   }
+   if(streak>peak||(streak===peak&&ms<peakMs)){peak=streak;peakMs=ms;best=Math.max(best,peak)}
+   if(dirty)seriesStart=clock()
+   record(0,peak,peak?peakMs:clock())
    soloMessage()
   }else if(totals[i]===target){
-   screen('end',localName(i)+' gagne · '+record(i,target,undefined,localName(i)))
+   screen('end',localName(i)+' gagne · '+record(i,target,undefined,localName(i)),localName(i))
    $('p').textContent=summary();break
   }
  }
@@ -386,14 +416,34 @@ function oval(x,y,w,h,color){
 function box(x,y,w,h,r,color){
  ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill()
 }
+const paint=['#f05065','#4abac8','#af81e7','#f8aa36','#55cd83','#507ee8','#fd8550','#da599e','#c5dc40']
+function painted(l,k){return paint[(l.paint+k*2)%paint.length]}
+const carColors=new Map()
+function paintedCar(id,color){
+ const key=id+color
+ if(carColors.has(key))return carColors.get(key)
+ const original=sprites[id],copy=document.createElement('canvas')
+ copy.width=original.width;copy.height=original.height
+ const c=copy.getContext('2d');c.drawImage(original,0,0)
+ const pixels=c.getImageData(0,0,copy.width,copy.height),d=pixels.data
+ const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16))
+ for(let i=0;i<d.length;i+=4){
+  const high=Math.max(d[i],d[i+1],d[i+2]),low=Math.min(d[i],d[i+1],d[i+2])
+  if(high<65||!d[i+3]||high-low<25&&high<135)continue
+  const glint=low>225?.56:0
+  for(let n=0;n<3;n++)d[i+n]=high*(glint+(1-glint)*rgb[n]/235)
+ }
+ c.putImageData(pixels,0,0);carColors.set(key,copy);return copy
+}
 function platform(l,x,y,w,k){
+ const color=painted(l,k)
  ctx.save();ctx.translate(x,y)
  const shape=(k+l.variant)%4
  oval(0,6,w/2,18,'#085879')
  ctx.scale(w/(l.row===6?155:141),1)
  if(shape===3&&l.row===5){
   for(const z of [-14,14]){
-   box(-70,z-6,139,12,6,'#fffce7');box(-62,z-4,106,7,3,'#ec4560')
+   box(-70,z-6,139,12,6,'#fffce7');box(-62,z-4,106,7,3,color)
   }
   box(-41,-15,75,30,6,'#f2ba6e');box(-23,-12,37,24,7,'#e7fcff')
   box(3,-9,9,18,3,'#1a475c')
@@ -408,7 +458,7 @@ function platform(l,x,y,w,k){
    }
    for(const a of [-45,40])box(a,-20,6,40,2,'#f9d991')
   }else{
-   box(-70,-18,140,36,6,'#165273')
+   box(-70,-18,140,36,6,color)
    box(-67,-15,134,30,4,'#f3c677')
    for(let a=-53;a<50;a+=18)box(a,-14,2,28,1,'#ae7038')
    box(17,-17,35,34,5,'#fff5cd');box(21,-12,9,24,3,'#377b91')
@@ -423,7 +473,7 @@ function platform(l,x,y,w,k){
    ctx.scale(1,.70)
   }else{
    ctx.beginPath();ctx.moveTo(-70,0);ctx.quadraticCurveTo(0,-38,70,0);ctx.quadraticCurveTo(0,38,-70,0)
-   ctx.fillStyle='#ffcb31';ctx.fill();ctx.strokeStyle='#844322';ctx.lineWidth=3;ctx.stroke()
+   ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#844322';ctx.lineWidth=3;ctx.stroke()
    oval(0,0,41,12,'#703b24')
    for(const a of [-27,0,27])box(a,-12,6,24,2,'#f1ba68')
    ctx.restore();return
@@ -438,7 +488,7 @@ function platform(l,x,y,w,k){
   oval(-30,1,7,5,'#824424');oval(-30,1,4,2,'#e7a458')
  }else{
   ctx.beginPath();ctx.moveTo(-71,0);ctx.quadraticCurveTo(-52,-24,-8,-20);ctx.lineTo(59,-19);ctx.quadraticCurveTo(76,0,59,19);ctx.lineTo(-8,20);ctx.quadraticCurveTo(-52,24,-71,0)
-  ctx.fillStyle='#ff6238';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#ffedbb';ctx.stroke()
+  ctx.fillStyle=color;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#ffedbb';ctx.stroke()
   box(-44,-14,99,28,10,'#813b28')
   for(let j=-38;j<=43;j+=16)box(j,-12,13,24,3,'#edac61')
   box(-31,-14,7,28,2,'#fff0c1');box(28,-14,7,28,2,'#fff0c1')
@@ -503,7 +553,7 @@ function nameTags(){
  }
  ctx.restore()
 }
-function bike(x,y,d,side){
+function bike(x,y,d,side,color){
  ctx.save();ctx.translate(x,y);ctx.scale(d,1)
  oval(0,5,34,14,'#1c253477')
  for(const a of [-24,24]){
@@ -513,7 +563,7 @@ function bike(x,y,d,side){
   box(-20,10,39,14,7,'#ffb83c');box(-14,12,17,10,5,'#51313b')
   oval(-5,17,5,5,'#ede7d6');box(-14,23,17,4,2,'#263143')
  }
- box(-23,-9,45,18,8,'#ff7024');box(-20,-6,23,12,5,'#303440')
+ box(-23,-9,45,18,8,color);box(-20,-6,23,12,5,'#303440')
  box(12,-16,4,32,2,'#252434');box(20,-5,6,10,3,'#fff6ab')
  oval(-2,0,11,12,'#273b50');oval(2,0,9,9,'#ffec57');box(5,-6,5,12,3,'#364550')
  ctx.restore()
@@ -592,20 +642,20 @@ function angler(angle){
 }
 function vehicle(x,y,w,id,k,l){
  ctx.save();ctx.translate(x,y);ctx.scale(l.v>0?1:-1,1)
- const style=(k+l.seed)%6
+ const color=painted(l,k),style=(k+l.seed)%6
  if(l.kind==='bike'){
   ctx.restore()
-  if(style%3!==2){bike(x,y,Math.sign(l.v),style%3===1);return}
+  if(style%3!==2){bike(x,y,Math.sign(l.v),style%3===1,color);return}
   ctx.save();ctx.translate(x,y);ctx.scale(l.v>0?1:-1,1)
   for(const end of [-24,24])box(end-9,-6,18,12,4,'#142234')
-  trace('M-28 0 L-17 -12 L8 -11 L27 0 L8 11 L-17 12Z','#18d7ce','#132b46',2)
+  trace('M-28 0 L-17 -12 L8 -11 L27 0 L8 11 L-17 12Z',color,'#132b46',2)
   box(-20,-6,20,12,5,'#245274');box(11,-15,4,30,2,'#223041')
   oval(-2,0,10,10,'#ed3763');box(1,-8,6,16,3,'#102634');oval(22,0,4,4,'#fffad1')
  }else if(style===0||style===3){
   ctx.scale(w/88,1)
   box(-44,-19,88,41,9,'#293648')
   for(const a of [-30,18])for(const b of [-22,16])box(a,b,13,6,2,'#172235')
-  box(-43,-19,86,37,8,style?'#ffb746':'#f3ede1')
+  box(-43,-19,86,37,8,style?color:'#f3ede1')
   box(6,-16,18,31,5,'#203653');box(9,-12,9,22,4,'#4e8d9f')
   if(style){
    box(-39,-15,39,29,4,'#70443c')
@@ -615,7 +665,7 @@ function vehicle(x,y,w,id,k,l){
    box(0,-14,6,14,2,'#3685ff');box(0,0,6,14,2,'#ff3045')
   }
   for(const b of [-14,9])box(38,b,5,6,2,'#fffdab')
- }else ctx.drawImage(sprites[id],-w/2,-sprites[id].height/2)
+ }else ctx.drawImage(paintedCar(id,color),-w/2,-sprites[id].height/2)
  ctx.restore()
 }
 function fisher(l,y){
@@ -751,7 +801,7 @@ function disconnect(){
  $('#create').disabled=$('#join').disabled=false
 }
 function exitNet(){
- disconnect();online=false
+ disconnect();online=false;postMatch=false
  choose(1);screen('menu','Joueurs sur cet écran')
 }
 $('#helpColor').textContent=touchOnly?'Choisis une couleur par joueur.':'Choisis une couleur et une touche par joueur.'
@@ -763,9 +813,14 @@ function openLobby(){
 }
 $('#online').onclick=openLobby
 $('#leave').onclick=()=>lobby.close()
-lobby.onclose=()=>{if(!online)disconnect()}
+lobby.onclose=()=>{
+ if(!online){
+  if(postMatch)exitNet()
+  else disconnect()
+ }
+}
 function fail(text){
- if(online)exitNet()
+ if(online||postMatch)exitNet()
  else disconnect()
  if(!lobby.open)lobby.showModal()
  message(text)
@@ -805,16 +860,22 @@ function receive(m){
     line.textContent='J'+(i+1)+' · '+name+(i===me?' (toi)':'')
     line.textContent+=' · '+colorNames[roomSlots[i]];line.style.color=colors[roomSlots[i]];$('#roster').append(line)
    })
+   $('#launch').textContent=postMatch?'Rejouer dans ce salon':'Lancer la course'
+   $('#leave').textContent='Quitter le salon'
    $('#launch').hidden=me!==0;$('#launch').disabled=m.names.length<2
    message(me?'En attente du départ…':m.names.length<2?'Invite un joueur ou ajoute un ordinateur.':'Prêt à lancer la course.')
   }
   if(m.type==='state'){
    if(!online){
-    match=null;online=true;lobby.close();choose(1);count=remoteNames.length
+    match=null;online=true;postMatch=false
+    if($('dialog').open)$('dialog').close()
+    lobby.close();choose(1);count=remoteNames.length
     screen('play');$('#hold').textContent='Quitter'
     slots=roomSlots.slice();buttons()
    }
    if(match&&m.round!==match.round)effect(3)
+   if(m.previous>=0&&m.t< -3)celebrate(remoteNames[m.previous],'Victoire de la manche '+(m.round-1),m.wins[m.previous]+' / '+goal+' manches gagnées')
+   else $('#victory').hidden=true
    match=m
    netTime=m.t
    sim=m.world;players=sim.frogs
@@ -825,12 +886,12 @@ function receive(m){
   if(m.type==='win'){
    if(m.world){sim=m.world;players=sim.frogs}
    lastBoard=2;selectedFormat=goal+' × '+distance
-   mResults=m.wins.slice(0,netHumans).map((score,i)=>({name:remoteNames[i],score}))
+   mResults=m.wins.slice(0,netHumans).map((rounds,i)=>({name:remoteNames[i],rounds,passages:m.passages[i]}))
    const winner=remoteNames[m.winner]
-   if(m.winner>=0){record(m.winner,goal*distance,m.ms,winner);effect(3)}
-   disconnect();online=false;elapsed=m.ms
-   screen('end',m.winner<0?'Tous les joueurs sont éliminés':winner+' gagne · '+format(m.ms))
-   elapsed=m.ms;$('#go').hidden=true
+   if(m.winner>=0){record(m.winner,m.passages[m.winner],m.ms,winner,m.wins[m.winner]);effect(3)}
+   postMatch=true;online=false;elapsed=m.ms
+   screen('end',m.winner<0?'Tous les joueurs sont éliminés':winner+' gagne · '+format(m.ms),winner)
+   elapsed=m.ms;$('#go').hidden=true;$('#menu').hidden=true;$('#online').hidden=true
    $('p').textContent=m.wins.slice(0,netHumans).map((n,i)=>remoteNames[i]+' '+n).join(' · ')
   }
 }

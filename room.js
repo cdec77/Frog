@@ -7,7 +7,7 @@ class RaceRoom {
   this.notify=notify
   this.members=[{name,color:preferred}]
   this.key=host?Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join(''):key
-  const id='pixfrogger13-'+this.key
+  const id='pixfrogger14-'+this.key
   this.peer=new Peer(host?id:undefined,{secure:true,debug:0})
   this.timeout=setTimeout(()=>this.error('Connexion impossible. Vérifie le code ou le réseau.'),20000)
   this.peer.on('error',e=>{
@@ -52,8 +52,7 @@ class RaceRoom {
  close(){
   this.done=true
   clearTimeout(this.timeout);clearInterval(this.interval)
-  // Laisser le dernier résultat partir avant la fermeture du canal.
-  setTimeout(()=>this.peer.destroy(),this.finished?750:0)
+  this.peer.destroy()
  }
  lobby(){
   clearTimeout(this.timeout)
@@ -96,6 +95,7 @@ class RaceRoom {
   if(data.type!=='start')return this.move(this.members[0],data.d)
   if(this.running||this.members.length+this.bots<2)return
   this.running=true
+  this.passages=Array(this.members.length+this.bots).fill(0)
   this.wins=Array(this.members.length+this.bots).fill(0)
   this.played=0
   this.round=0
@@ -106,10 +106,16 @@ class RaceRoom {
  nextRound(previous){
   this.round++
   this.previous=previous
-  this.start=performance.now()+3000
+  this.start=performance.now()+(previous<0?3000:5700)
   this.prev=0
   this.sim=world(this.members.length+this.bots)
   this.members.forEach(member=>delete member.d)
+ }
+ finish(winner,seconds){
+  clearInterval(this.interval)
+  this.running=false
+  this.broadcast({type:'win',winner,ms:Math.floor(seconds*100)*10,wins:this.wins,world:this.sim,passages:this.passages,round:this.round})
+  this.lobby()
  }
  tick(){
   const t=(performance.now()-this.start)/1000
@@ -118,16 +124,12 @@ class RaceRoom {
   const keys=this.members.map(m=>{const hop=m.d;delete m.d;return hop})
   if(t>=0)botInputs(this.sim,this.members.length,keys)
   const events=t<0?[]:advance(this.sim,dt,keys,this.members.length)
+  for(const [type,i] of events)if(type==='finish')this.passages[i]++
   for(const [type,i] of events){
-   if(type==='out'){
-    this.finished=true;return this.broadcast({type:'win',winner:-1,ms:Math.floor((this.played+t)*100)*10,wins:this.wins,world:this.sim})
-   }
+   if(type==='out')return this.finish(-1,this.played+t)
    if(type!=='finish'||this.sim.frogs[i].points<this.distance)continue
    this.played+=t
-   if(++this.wins[i]===this.goal){
-    this.finished=true
-    return this.broadcast({type:'win',winner:i,ms:Math.floor(this.played*100)*10,wins:this.wins})
-   }
+   if(++this.wins[i]===this.goal)return this.finish(i,this.played)
    this.nextRound(i);return this.tick()
   }
   this.broadcast({type:'state',round:this.round,previous:this.previous,played:this.played,
