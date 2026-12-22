@@ -7,7 +7,7 @@ class RaceRoom {
   this.notify=notify
   this.members=[{name,color:preferred}]
   this.key=host?Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join(''):key
-  const id='pixfrogger12-'+this.key
+  const id='pixfrogger13-'+this.key
   this.peer=new Peer(host?id:undefined,{secure:true,debug:0})
   this.timeout=setTimeout(()=>this.error('Connexion impossible. Vérifie le code ou le réseau.'),20000)
   this.peer.on('error',e=>{
@@ -115,12 +115,12 @@ class RaceRoom {
   const t=(performance.now()-this.start)/1000
   const dt=Math.max(0,Math.min(.08,t-this.prev))
   this.prev=Math.max(0,t)
-  const keys=this.members.map(m=>{const hop=m.d===1;delete m.d;return hop})
+  const keys=this.members.map(m=>{const hop=m.d;delete m.d;return hop})
   if(t>=0)botInputs(this.sim,this.members.length,keys)
-  const events=t<0?[]:advance(this.sim,dt,keys)
+  const events=t<0?[]:advance(this.sim,dt,keys,this.members.length)
   for(const [type,i] of events){
    if(type==='out'){
-    this.played+=t;this.round--;this.nextRound(-2);return this.tick()
+    this.finished=true;return this.broadcast({type:'win',winner:-1,ms:Math.floor((this.played+t)*100)*10,wins:this.wins,world:this.sim})
    }
    if(type!=='finish'||this.sim.frogs[i].points<this.distance)continue
    this.played+=t

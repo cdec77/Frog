@@ -2,19 +2,27 @@
 const PATH=12
 function course(){
  const int=n=>Math.floor(Math.random()*n)
- const n=3+int(4),split=1+int(n-1),fast=int(n),water=2+int(2)
+ const n=3+int(4),split=1+int(n-1),fast=int(n),water=2
  const road=Array.from({length:n},(_,i)=>({
   kind:i===fast?'bike':'road',v:(int(2)?1:-1)*(i===fast?158+int(16):70+int(60)),seed:int(7),offset:int(900)
  }))
  const streams=Array.from({length:water},(_,i)=>({
-  kind:'water',row:i%2?5:6,widths:[110+int(18),138+int(16),166+int(20),124+int(36)],variant:int(3),v:(i%2?-1:1)*(37+int(22)),offset:int(900)
+  kind:'water',row:i%2?5:6,widths:[110+int(18),138+int(16),166+int(20),124+int(36)],variant:int(4),v:(i%2?-1:1)*(37+int(22)),offset:int(900)
  }))
+ streams.splice(int(3),0,{kind:'water',now:0,row:7,v:(int(2)?1:-1)*(32+int(24)),offset:int(850),
+  pads:Array.from({length:8},()=>({start:Math.random()*2.5-1.6}))})
  if(int(2))streams.reverse()
  const grass=()=>({kind:'grass'})
  const gate={kind:'gate',down:1+Math.random()*1.8,up:1.2+Math.random()*2,epoch:0,side:int(2)}
  const river=int(2)?[gate,...streams]:[...streams.slice(0,1),gate,...streams.slice(1)]
  const tiles=[grass(),...road.slice(0,split),grass(),...river,...road.slice(split)]
  while(tiles.length<PATH)tiles.splice(int(2)?1:tiles.length-split,0,grass())
+ for(const l of tiles){
+  if(l.kind==='road'||l.kind==='bike'||l.kind==='water'){
+   l.reward={type:int(2)?'heart':'fly',slot:int(l.pads?8:4),x:46+int(548),lap:0}
+   if(l.kind!=='water'&&int(2))l.reward.lap=1
+  }
+ }
  return tiles
 }
 function rod(l,t){
@@ -28,13 +36,37 @@ function updateRod(l,t){
  }
  return false
 }
-function obstacles(l,t,draw){
- const water=l.kind==='water',gap=water?225:278
- for(let k=0;k<4;k++){
+function padState(l,k){
+ const age=l.now-l.pads[k].start
+ const solid=age>=0&&age<1.5
+ return {solid,remaining:Math.max(0,1.5-age),alpha:Math.max(0,Math.min(1,1+age/.38,(1.88-age)/.38))}
+}
+function obstacles(l,t,draw,preview=false){
+ const water=l.kind==='water',gap=l.pads?108:water?225:278
+ for(let k=0;k<(l.pads?8:4);k++){
+  if(l.pads&&!preview&&!padState(l,k).solid)continue
   const id=100+(k+l.seed)%7
-  const w=water?l.widths[k]:l.kind==='bike'?68:[79,79,85,86,86,130,108][id-100]
-  const x=((l.offset+l.v*t+k*gap)%(gap*4)+gap*4)%(gap*4)-180+w/2
+  const w=l.pads?74:water?l.widths[k]:l.kind==='bike'?68:[79,79,85,86,86,130,108][id-100]
+  const cycle=gap*(l.pads?8:4)
+  const x=((l.offset+l.v*t+k*gap)%cycle+cycle)%cycle-(l.pads?100:180)+w/2
   draw(x,w,id,k)
+ }
+}
+function rewardX(l,t,pos){
+ const r=l.reward
+ if(!r||Math.floor(pos/PATH)!==r.lap)return null
+ if(l.kind!=='water')return r.x
+ let at=null
+ obstacles(l,t,(x,width,id,k)=>{if(k===r.slot)at=x})
+ return at
+}
+function timers(l,dt,lap){
+ if(l.pads){
+  l.now+=dt
+  for(const pad of l.pads)if(l.now>=pad.start+1.88)pad.start+=2.26+Math.random()*1.05
+ }
+ if(l.reward&&l.reward.lap<lap){
+  l.reward={type:Math.random()<.5?'fly':'heart',slot:Math.floor(Math.random()*(l.pads?8:4)),x:46+Math.random()*548,lap}
  }
 }
 function world(n,tiles=course()){
@@ -44,12 +76,13 @@ function world(n,tiles=course()){
 }
 function damage(p,water){
  if(!p.lives||p.shield>0)return
- p.lives--;p.water=water;p.shield=2;p.delay=.34;p.jump=0
+ p.golden=false;p.lives--;p.water=water;p.shield=1;p.delay=.34;p.jump=0
 }
-function advance(w,dt,keys){
+function advance(w,dt,keys,humanCount=w.frogs.length){
  const events=[]
  const speed=w.frogs.length===1?Math.min(1.7,1+.06*w.frogs[0].points):1
  w.t+=dt*speed
+ w.tiles.forEach((lane,i)=>timers(lane,dt,Math.max(0,Math.ceil((w.cam-2-i)/PATH))))
  const dropped=w.tiles.map(l=>l.kind==='gate'&&updateRod(l,w.t))
  if(w.started){
   const front=Math.max(...w.frogs.map(p=>p.lives?p.pos:0))
@@ -62,7 +95,9 @@ function advance(w,dt,keys){
   p.shield=Math.max(0,p.shield-dt)
   const before=p.lives
   if(dropped[p.pos%PATH])damage(p,false)
-  if(keys[i]&&!p.jump&&!p.delay&&p.pos-w.cam<7.2){
+  if(keys[i]&&!p.jump&&!p.delay&&keys[i]!==1&&keys[i]!==true){
+   p.x+=keys[i]===2?-42:42;p.jump=.14;w.started=true;events.push(['hop',i])
+  }else if(keys[i]&&!p.jump&&!p.delay&&p.pos-w.cam<7.2){
    const next=w.tiles[(p.pos+1)%PATH]
    if(next.kind!=='gate'||rod(next,w.t)===1){
     w.started=true;p.pos++;p.jump=.15
@@ -71,19 +106,34 @@ function advance(w,dt,keys){
    }else events.push(['blocked',i])
   }
   const lane=w.tiles[p.pos%PATH]
+  const prize=rewardX(lane,w.t,p.pos)
+  if(prize!==null&&p.lives&&!p.delay&&Math.abs(prize-p.x)<23){
+   const r=lane.reward
+   if(r.type==='heart')p.lives++
+   else {p.shield=2;p.golden=true}
+   p.bonus=r.type;p.pop=.7
+   events.push([r.type,i])
+   r.lap=Math.floor(p.pos/PATH)+1
+   r.slot=Math.floor(Math.random()*(lane.pads?8:4));r.x=40+Math.random()*560
+   r.type=Math.random()<.5?'heart':'fly'
+  }
+  p.pop=Math.max(0,(p.pop||0)-dt)
   if(w.cam-p.pos>1.45)damage(p,false)
   if(lane.kind==='water'){
    let safe=false
    obstacles(lane,w.t,(x,width)=>{if(Math.abs(x-p.x)<width/2)safe=true})
    if(safe&&!p.delay)p.x+=lane.v*dt*speed
-   if(!safe||p.x<14||p.x>626)damage(p,true)
-   p.x=Math.min(616,Math.max(24,p.x))
+   if(!safe)damage(p,true)
   }else if(lane.kind==='road'||lane.kind==='bike'){
    obstacles(lane,w.t,(x,width)=>{if(Math.abs(x-p.x)<width/2+9)damage(p,false)})
   }
-  if(before!==p.lives)events.push([p.water?'water':'crash',i])
+  if(p.x<0||p.x>640){
+   damage(p,lane.kind==='water')
+   p.x=p.x<0?36:604
+  }
+  if(before>p.lives)events.push([p.water?'water':'crash',i])
  }
- if(w.frogs.every(p=>!p.lives&&!p.delay))events.push(['out',0])
+ if(w.frogs.slice(0,humanCount).every(p=>!p.lives))return [...events.filter(e=>e[0]!=='finish'),['out',0]]
  return events
 }
 
@@ -99,11 +149,13 @@ function botInputs(w,first,inputs){
   let safe=true
   if(next.kind==='water'){
    safe=false
-   obstacles(next,w.t,(x,width)=>{
+   obstacles(next,w.t,(x,width,id,k)=>{
+    if(next.pads&&padState(next,k).remaining<wait+.1)return
     if(Math.abs(x-p.x)<width/2-5&&p.x+next.v*wait>20&&p.x+next.v*wait<620)safe=true
    })
   }else if(next.kind==='road'||next.kind==='bike'){
-   obstacles(next,w.t,(x,width)=>{
+   obstacles(next,w.t,(x,width,id,k)=>{
+    if(next.pads&&padState(next,k).remaining<wait+.1)return
     const end=x+next.v*(wait+.1)
     if(p.x>Math.min(x,end)-width/2-13&&p.x<Math.max(x,end)+width/2+13)safe=false
    })

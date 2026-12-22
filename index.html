@@ -96,6 +96,45 @@ footer button{font-size:20px}
 #localBotRow{background:#102e24e6;border-radius:10px;padding:5px 10px}
 #localBotRow select{margin-left:6px}
 aside{overflow:auto}
+/* Le plateau utilise l’espace restant entre la barre de jeu et les commandes. */
+body{height:100dvh;min-height:0;overflow:hidden;padding:max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left))}
+main{display:grid;width:100%;height:100%;max-width:100%;min-height:0;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:7px;align-items:center}
+header{grid-row:1;flex-wrap:nowrap;justify-content:space-between}
+header .brand{width:24%;max-width:148px;font-size:11px}
+#score{width:auto;margin-left:auto}
+section{grid-row:2;grid-column:1;align-self:stretch;width:100%;margin:0;min-height:0;box-shadow:0 3px #041715}
+canvas{position:absolute;inset:0;height:100%;width:100%}
+main>p{margin:0;font-size:clamp(12px,1.8dvh,17px)}
+#actions{margin:0}
+button{border:1px solid #ffffff42;border-radius:22px;background-color:#316850;background-image:linear-gradient(#fff3,transparent 45%,#021c191a);box-shadow:inset 0 2px 1px #ffffff50,inset 0 -3px 4px #0002,0 4px 0 #092b21,0 6px 7px #0004;transition:transform .08s;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:inset 0 3px 5px #0003,0 1px #092b21}
+#go,.chosen,footer button{background-image:linear-gradient(#ffffff66,transparent 50%,#13311f14)}
+#go,.chosen{background-color:#b4ed64}
+footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.pad{display:flex;gap:4px;align-items:center;min-width:0}
+.pad:only-child{grid-column:1/-1;width:100%;max-width:520px;justify-self:center}
+footer .pad button{border-radius:24px;padding:0 1px;font-size:clamp(16px,2.4dvh,24px);min-height:42px;height:clamp(43px,6.6dvh,75px);box-shadow:inset 0 3px 2px #fff9,inset 0 -4px 3px #0002,0 4px #051e19}
+footer .pad button:nth-child(2){flex:1.2}
+#actions:has(>button[hidden]:only-child){display:none}
+@media(min-aspect-ratio:11/10){
+ main{grid-template-columns:minmax(0,1fr) clamp(176px,21vw,370px);grid-template-rows:auto 1fr auto auto;gap:11px;width:min(100%,160dvh)}
+ section{grid-row:1/5}
+ header{grid-column:2;grid-row:1;flex-wrap:wrap;justify-content:center}
+ header .brand{width:100%;max-width:184px}
+ #score{width:100%;margin:0}
+ footer{grid-template-columns:1fr}
+ #actions{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+}
+@media(max-height:550px) and (orientation:landscape){
+ main{gap:6px;width:100%;grid-template-columns:minmax(0,1fr) max(175px,25vw)}
+ header{gap:3px}
+ header .brand{max-width:100px;width:50%}
+ #score{width:auto}
+ header button,#actions button{min-height:32px;padding:2px 7px}
+ main>p{font-size:11px}
+ footer{gap:6px}
+ footer .pad button{height:clamp(30px,10dvh,48px);min-height:30px}
+}
 </style>
 <main><header><div class="brand">fork de<img src="assets/2.png" alt="PiX Frogger"></div><span id=score></span><button id=sound aria-label="Réglages audio" title="Réglages audio">♫ ×</button><button id=hold aria-label="Pause">Ⅱ</button></header>
 <section><canvas width=640 height=600></canvas><aside><h1>Joueurs sur cet écran</h1><nav></nav><label id="localBotRow">Adversaires ordinateur <select id="localBots"></select></label><button id=go disabled>Chargement…</button><button id=menu hidden>Menu</button></aside></section>
